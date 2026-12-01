@@ -1,6 +1,4 @@
-import os
-import sys
-import random
+import os, sys, random, time
 import pygame as pg
 
 
@@ -24,6 +22,30 @@ def check_bound(rct) -> tuple[bool, bool]:
     if rct.top < 0 or HEIGHT < rct.bottom:
         tate = False
     return yoko, tate
+
+def game_over(screen: pg.Surface):
+    """
+    ゲームオーバー画面を描画する関数
+    """
+    go_img = pg.Surface((WIDTH, HEIGHT))
+    go_img.set_alpha(200)  # 半透明に設定
+    go_img.fill((0, 0, 0))  # 黒色で塗りつぶす
+
+    go_font = pg.font.Font(None, 80)
+    go_text = go_font.render("Game Over", True, (255, 255, 255))  # 白色で描画
+    go_text_rct = go_text.get_rect(center=(WIDTH // 2, HEIGHT // 2))
+
+    go_kk_img = pg.transform.rotozoom(pg.image.load("fig/8.png"), 0, 1.0)
+    margin = 20  # 文字とこうかとんの余白
+    left_kk_rct = go_kk_img.get_rect(right=go_text_rct.left - margin, centery=HEIGHT // 2)
+    right_kk_rct = go_kk_img.get_rect(left=go_text_rct.right + margin, centery=HEIGHT // 2)
+
+    screen.blit(go_img, (0, 0))  # 画面に描画
+    screen.blit(go_text, go_text_rct)
+    screen.blit(go_kk_img, left_kk_rct)   # 左側のこうかとん
+    screen.blit(go_kk_img, right_kk_rct)  # 右側のこうかとん
+    pg.display.update()
+    time.sleep(5)
 
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
@@ -70,6 +92,7 @@ def main():
         screen.blit(bb_img, bb_rct)
 
         if kk_rct.colliderect(bb_rct):  # こうかとんと爆弾が重なったらゲームオーバー
+            game_over(screen)
             return
         
         pg.display.update()
