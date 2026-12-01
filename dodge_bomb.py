@@ -23,7 +23,7 @@ def check_bound(rct) -> tuple[bool, bool]:
         tate = False
     return yoko, tate
 
-def game_over(screen: pg.Surface):
+def game_over(screen: pg.Surface) -> None:
     """
     ゲームオーバー画面を描画する関数
     """
@@ -47,6 +47,22 @@ def game_over(screen: pg.Surface):
     pg.display.update()
     time.sleep(5)
 
+def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
+    """
+    サイズの異なる爆弾Surfaceのリストと加速度のリストを返す関数
+    引数：なし
+    戻り値：タプル（爆弾Surfaceのリスト，加速度のリスト）
+    """
+    bb_imgs = []
+    bb_accs = [a for a in range(1, 11)]  # 10段階の加速度リスト
+
+    for r in range(1, 11):
+        bb_img = pg.Surface((20 * r, 20 * r))
+        pg.draw.circle(bb_img, (255, 0, 0), (10 * r, 10 * r), 10 * r)
+        bb_img.set_colorkey((0, 0, 0))  # 黒い背景部分を透明にする
+        bb_imgs.append(bb_img)
+    return bb_imgs, bb_accs
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -54,15 +70,18 @@ def main():
     kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
-    bb_img = pg.Surface((20, 20))
-    pg.draw.circle(bb_img, (255, 0, 0), (10, 10), 10)
-    bb_img.set_colorkey((0, 0, 0))
+
+    bb_imgs, bb_accs = init_bb_imgs()  # 爆弾の画像と加速度のリストを初期化
+    bb_img = bb_imgs[0]
     bb_rct = bb_img.get_rect()
     bb_rct.centerx = random.randint(0, WIDTH)
     bb_rct.centery = random.randint(0, HEIGHT)
     vx, vy = +5, +5
     clock = pg.time.Clock()
     tmr = 0
+
+    bb_imgs, bb_accs = init_bb_imgs()  # 爆弾の画像と加速度のリストを初期化
+    
 
     while True:
         for event in pg.event.get():
@@ -81,14 +100,21 @@ def main():
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])
         screen.blit(kk_img, kk_rct)
 
-        bb_rct.move_ip(vx, vy)
+        # 時間経過に応じて爆弾のサイズと速度を更新
+        avx = vx * bb_accs[min(tmr // 500, 9)]
+        avy = vy * bb_accs[min(tmr // 500, 9)]
+        bb_img = bb_imgs[min(tmr // 500, 9)]
+        bb_rct.width = bb_img.get_rect().width
+        bb_rct.height = bb_img.get_rect().height
+
+        bb_rct.move_ip(avx, avy)
         yoko, tate = check_bound(bb_rct)
         if not yoko:  # 横方向にはみ出ていたら反転
             vx *= -1
-            bb_rct.move_ip(vx, 0)  # 画面内に戻す
+            bb_rct.move_ip(-avx, 0)  # 画面内に戻す
         if not tate:  # 縦方向にはみ出ていたら反転
             vy *= -1
-            bb_rct.move_ip(0, vy)  # 画面内に戻す
+            bb_rct.move_ip(0, -avy)  # 画面内に戻す
         screen.blit(bb_img, bb_rct)
 
         if kk_rct.colliderect(bb_rct):  # こうかとんと爆弾が重なったらゲームオーバー
@@ -97,7 +123,7 @@ def main():
         
         pg.display.update()
         tmr += 1
-        clock.tick(50)
+        clock.tick(60)
 
 if __name__ == "__main__":
     pg.init()
