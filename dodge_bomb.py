@@ -31,7 +31,7 @@ def main():
 
         key_lst = pg.key.get_pressed()
         sum_mv = [0, 0]
-        for k, mv in DELTA.items():
+        for k, mv in DELTA.items(): #こうかとんが動く処理
             if key_lst[k]:
                 sum_mv[0] += mv[0]
                 sum_mv[1] += mv[1]
