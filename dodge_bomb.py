@@ -1,4 +1,4 @@
-import os, sys, random, time
+import os, sys, random, time, math
 import pygame as pg
 
 
@@ -85,6 +85,29 @@ def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
     }
     return kk_dict
 
+def calc_orientation(
+    org: pg.Rect,
+    dst: pg.Rect,
+    current_xy: tuple[float, float]
+) -> tuple[float, float]:
+    """
+    orgから見てdstがある方向ベクトルを算出し，ノルムが√50になるよう正規化して返す関数
+    ただし，orgとdstの距離が300未満の場合は慣性としてcurrent_xyをそのまま返す
+    引数1 org：移動元（爆弾）のRect
+    引数2 dst：移動先（こうかとん）のRect
+    引数3 current_xy：現在の移動方向ベクトル（vx, vy）
+    戻り値：正規化後の方向ベクトル，またはcurrent_xyのタプル（vx, vy）
+    """
+    dx = dst.centerx - org.centerx
+    dy = dst.centery - org.centery
+    norm = math.sqrt(dx ** 2 + dy ** 2)
+
+    if norm < 300:  # 距離が300未満なら慣性で現在の方向を維持する
+        return current_xy
+
+    scale = math.sqrt(50) / norm
+    return dx * scale, dy * scale
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -123,6 +146,7 @@ def main():
         screen.blit(kk_img, kk_rct)
 
         # 時間経過に応じて爆弾のサイズと速度を更新
+        vx, vy = calc_orientation(bb_rct, kk_rct, (vx, vy))
         avx = vx * bb_accs[min(tmr // 500, 9)]
         avy = vy * bb_accs[min(tmr // 500, 9)]
         bb_img = bb_imgs[min(tmr // 500, 9)]
@@ -145,7 +169,7 @@ def main():
         
         pg.display.update()
         tmr += 1
-        clock.tick(50)
+        clock.tick(60)
 
 if __name__ == "__main__":
     pg.init()
