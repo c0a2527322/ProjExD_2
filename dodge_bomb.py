@@ -68,6 +68,9 @@ def main():
             vy *= -1
             bb_rct.move_ip(0, vy)  # 画面内に戻す
         screen.blit(bb_img, bb_rct)
+
+        if kk_rct.colliderect(bb_rct):  # こうかとんと爆弾が重なったらゲームオーバー
+            return
         
         pg.display.update()
         tmr += 1
