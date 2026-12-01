@@ -63,11 +63,34 @@ def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
         bb_imgs.append(bb_img)
     return bb_imgs, bb_accs
 
+def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
+    """
+    移動量の合計値タプルに対応する向きの画像Surface辞書を返す関数
+    引数：なし
+    戻り値：辞書（キー：移動量タプル，値：画像Surface）
+    """
+    kk_img = pg.image.load("fig/3.png")  # 左向きの元画像
+    kk_img_r = pg.transform.flip(kk_img, True, False)  # 左右反転（右向き）
+
+    kk_dict = {
+        (0, 0): pg.transform.rotozoom(kk_img, 0, 1.0),       # 押下なし
+        (+5, 0): pg.transform.rotozoom(kk_img_r, 0, 1.0),    # 右
+        (+5, -5): pg.transform.rotozoom(kk_img_r, 45, 1.0),  # 右上
+        (0, -5): pg.transform.rotozoom(kk_img_r, 90, 1.0),   # 上
+        (-5, -5): pg.transform.rotozoom(kk_img, -45, 1.0),   # 左上
+        (-5, 0): pg.transform.rotozoom(kk_img, 0, 1.0),      # 左
+        (-5, +5): pg.transform.rotozoom(kk_img, 45, 1.0),    # 左下
+        (0, +5): pg.transform.rotozoom(kk_img_r, -90, 1.0),  # 下
+        (+5, +5): pg.transform.rotozoom(kk_img_r, -45, 1.0), # 右下
+    }
+    return kk_dict
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
     bg_img = pg.image.load("fig/pg_bg.jpg")    
-    kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
+    kk_imgs = get_kk_imgs()  # こうかとんの画像を辞書で取得
+    kk_img = kk_imgs[(0, 0)]  # 初期画像を設定
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
 
@@ -81,8 +104,6 @@ def main():
     tmr = 0
 
     bb_imgs, bb_accs = init_bb_imgs()  # 爆弾の画像と加速度のリストを初期化
-    
-
     while True:
         for event in pg.event.get():
             if event.type == pg.QUIT: 
@@ -96,6 +117,7 @@ def main():
                 sum_mv[0] += mv[0]
                 sum_mv[1] += mv[1]
         kk_rct.move_ip(sum_mv)
+        kk_img = kk_imgs[tuple(sum_mv)]
         if check_bound(kk_rct) != (True, True):  # こうかとんが画面外に出ない処理
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])
         screen.blit(kk_img, kk_rct)
@@ -123,7 +145,7 @@ def main():
         
         pg.display.update()
         tmr += 1
-        clock.tick(60)
+        clock.tick(50)
 
 if __name__ == "__main__":
     pg.init()
